@@ -8,3 +8,19 @@ export function formatDate(isoDate) {
   if (!year || !month || !day) return isoDate;
   return `${day}/${month}/${year}`;
 }
+
+export function openPicker(event) {
+  try {
+    event.currentTarget.showPicker?.();
+  } catch {
+    // Trình duyệt không hỗ trợ showPicker hoặc cần tương tác trực tiếp
+  }
+}
+
+export async function safeJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}

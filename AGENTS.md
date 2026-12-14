@@ -11,4 +11,4 @@ Tham chiếu thiết kế giao diện tại `docs/design/rooms.png` và `docs/de
 7. **Màn `Lịch của tôi`:** Chỉ hiển thị lịch của người dùng thử `Nam` (không làm đăng nhập); mỗi thẻ hiển thị tiêu đề, tên phòng, `dd/mm/yyyy · HH:MM–HH:MM` và nhãn trạng thái `Đã đặt` hoặc `Đã hủy`.
 8. **Hủy mềm (giữ bản ghi):** Khi hủy lịch, cập nhật trạng thái trong CSDL thành đã hủy thay vì xóa dòng (`DELETE`). Lịch đã hủy vẫn hiện ở `Lịch của tôi` với nhãn `Đã hủy`, ẩn nút `Hủy lịch`, và không chặn đặt trùng khung giờ đó.
 9. **Hỏi xác nhận trước khi hủy:** Bấm `Hủy lịch` phải hiện bước xác nhận lại trước khi hủy; nếu người dùng không đồng ý thì giữ nguyên trạng thái `Đã đặt`.
-10. **Tiếng Việt & không chép dữ liệu mockup:** Mọi nhãn và thông báo người dùng dùng tiếng Việt; chỉ dùng dữ liệu từ CSDL hiện có, không chép dữ liệu giả trong ảnh mockup (như `Ôn tập sprint`) vào code hay seed DB.
+10. **Tiếng Việt & không chép dữ liệu mockup:** Mọi nhãn và thông báo người dùng (kể cả lỗi mạng/JSON, không hiển thị trực tiếp `err.message` tiếng Anh) đều dùng tiếng Việt; chỉ dùng dữ liệu từ CSDL hiện có, không chép dữ liệu giả trong ảnh mockup (như `Ôn tập sprint`) vào code hay seed DB.

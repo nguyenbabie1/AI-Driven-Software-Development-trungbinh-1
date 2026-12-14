@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {CURRENT_USER, DEFAULT_BOOKING_DATE, formatDate} from './utils.js';
+import {CURRENT_USER, DEFAULT_BOOKING_DATE, formatDate, openPicker, safeJson} from './utils.js';
 
 export default function BookingForm({initialRoomId = '1', initialDate = DEFAULT_BOOKING_DATE}) {
   const [rooms, setRooms] = useState([]);
@@ -13,11 +13,26 @@ export default function BookingForm({initialRoomId = '1', initialDate = DEFAULT_
   });
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/rooms')
-      .then((response) => response.json())
-      .then(setRooms);
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const data = await safeJson(response);
+        if (!Array.isArray(data)) throw new Error();
+        if (!cancelled) setRooms(data);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setIsError(true);
+          setMessage('Không thể tải danh sách phòng họp');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -35,24 +50,32 @@ export default function BookingForm({initialRoomId = '1', initialDate = DEFAULT_
     onChange: (event) => setForm({...form, [name]: event.target.value}),
   });
 
-  const openPicker = (event) => {
-    try {
-      event.currentTarget.showPicker?.();
-    } catch {
-      // Trình duyệt không hỗ trợ showPicker hoặc cần tương tác trực tiếp
-    }
-  };
-
   const submit = async (event) => {
     event.preventDefault();
-    const response = await fetch('/api/bookings', {
-      method: 'POST',
-      headers: {'content-type': 'application/json'},
-      body: JSON.stringify(form),
-    });
-    const result = await response.json();
-    setIsError(!response.ok);
-    setMessage(response.ok ? 'Đã đặt phòng' : result.error);
+    if (submitting) return;
+    setSubmitting(true);
+    setMessage('');
+    setIsError(false);
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify(form),
+      });
+      const result = await safeJson(response);
+      if (!response.ok) {
+        setIsError(true);
+        setMessage(result?.error || 'Không thể đặt phòng, vui lòng thử lại');
+        return;
+      }
+      setIsError(false);
+      setMessage('Đã đặt phòng');
+    } catch {
+      setIsError(true);
+      setMessage('Không thể kết nối đến máy chủ');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -99,8 +122,8 @@ export default function BookingForm({initialRoomId = '1', initialDate = DEFAULT_
       </div>
 
       <div className="form-actions">
-        <button type="submit" className="btn-primary">
-          Đặt phòng
+        <button type="submit" className="btn-primary" disabled={submitting}>
+          {submitting ? 'Đang đặt...' : 'Đặt phòng'}
         </button>
       </div>
 

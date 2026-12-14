@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {DEFAULT_ROOMS_DATE, formatDate} from './utils.js';
+import {DEFAULT_ROOMS_DATE, formatDate, openPicker, safeJson} from './utils.js';
 
 export default function RoomsPage({onSelectRoom}) {
   const [date, setDate] = useState(DEFAULT_ROOMS_DATE);
@@ -13,15 +13,15 @@ export default function RoomsPage({onSelectRoom}) {
     setError('');
 
     fetch(`/api/rooms?date=${encodeURIComponent(date)}`)
-      .then((response) => {
-        if (!response.ok) throw new Error('Không thể tải danh sách phòng họp');
-        return response.json();
-      })
-      .then((data) => {
+      .then(async (response) => {
+        const data = await safeJson(response);
+        if (!response.ok || !Array.isArray(data)) {
+          throw new Error(data?.error || 'Không thể tải danh sách phòng họp');
+        }
         if (!cancelled) setRooms(data);
       })
-      .catch((err) => {
-        if (!cancelled) setError(err.message || 'Đã xảy ra lỗi khi tải dữ liệu');
+      .catch(() => {
+        if (!cancelled) setError('Không thể tải danh sách phòng họp');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -31,14 +31,6 @@ export default function RoomsPage({onSelectRoom}) {
       cancelled = true;
     };
   }, [date]);
-
-  const openPicker = (event) => {
-    try {
-      event.currentTarget.showPicker?.();
-    } catch {
-      // Trình duyệt không hỗ trợ showPicker hoặc cần tương tác trực tiếp
-    }
-  };
 
   return (
     <section className="page-section">

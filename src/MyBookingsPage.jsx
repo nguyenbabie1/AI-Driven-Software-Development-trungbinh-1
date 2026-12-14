@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
-import {CURRENT_USER, formatDate} from './utils.js';
+import {CURRENT_USER, formatDate, safeJson} from './utils.js';
 
 export default function MyBookingsPage() {
   const [bookings, setBookings] = useState([]);
@@ -13,11 +13,14 @@ export default function MyBookingsPage() {
     setError('');
     try {
       const response = await fetch(`/api/bookings?owner=${encodeURIComponent(CURRENT_USER)}`);
-      if (!response.ok) throw new Error('Không thể tải lịch đặt phòng');
-      const data = await response.json();
+      const data = await safeJson(response);
+      if (!response.ok || !Array.isArray(data)) {
+        setError(data?.error || 'Không thể tải lịch đặt phòng');
+        return;
+      }
       setBookings(data);
-    } catch (err) {
-      setError(err.message || 'Đã xảy ra lỗi khi tải dữ liệu');
+    } catch {
+      setError('Không thể kết nối đến máy chủ');
     } finally {
       setLoading(false);
     }
@@ -44,14 +47,15 @@ export default function MyBookingsPage() {
     setError('');
     try {
       const response = await fetch(`/api/bookings/${confirmTarget.id}/cancel`, {method: 'PATCH'});
-      const result = await response.json();
+      const result = await safeJson(response);
       if (!response.ok) {
-        throw new Error(result.error || 'Không thể hủy lịch đặt phòng');
+        setError(result?.error || 'Không thể hủy lịch đặt phòng');
+        return;
       }
       setConfirmTarget(null);
       await loadBookings();
-    } catch (err) {
-      setError(err.message || 'Đã xảy ra lỗi khi hủy lịch');
+    } catch {
+      setError('Không thể kết nối đến máy chủ');
     } finally {
       setCancelling(false);
     }
